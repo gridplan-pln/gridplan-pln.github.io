@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>GRIDPLAN · Perencanaan Jaringan Distribusi PLN</title>
+<meta name="theme-color" content="#0a2a63">
+<meta name="description" content="GRIDPLAN — perencanaan jaringan distribusi PLN">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="GRIDPLAN">
+<style>
+  html,body{margin:0;height:100%;background:linear-gradient(90deg,#f2f8ff,#cfe3fb 30%,#6fa3e3 50%,#cfe3fb 70%,#f2f8ff);overflow:hidden;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#0a2a63}
+  #app{position:fixed;inset:0;width:100%;height:100%;border:0;background:#fff;opacity:0;transition:opacity .3s}
+  #app{pointer-events:none}
+  #app.on{opacity:1;pointer-events:auto}
+  .scr{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:24px;transition:opacity .3s}
+  .scr img{width:116px;height:116px;filter:drop-shadow(0 8px 18px rgba(10,42,99,.25))}
+  .scr b{font-size:22px;letter-spacing:.5px}
+  .scr small{opacity:.85;font-size:14px;max-width:420px;line-height:1.45}
+  .scr i{width:30px;height:30px;border-radius:50%;border:3px solid rgba(10,42,99,.2);border-top-color:#0a2a63;animation:r 1s linear infinite}
+  @keyframes r{to{transform:rotate(360deg)}}
+  .scr button{border:0;border-radius:12px;padding:12px 22px;font-size:16px;font-weight:700;background:#0a2a63;color:#fff;cursor:pointer}
+  #off,#cfg,#izin{display:none}
+  .scr .row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+  .scr button.ln{background:#fff;color:#0a2a63;border:2px solid #0a2a63}
+</style>
+</head>
+<body>
+<div id="splash" class="scr"><img src="icons/icon-512.png" alt=""><b>GRIDPLAN</b><small>Perencanaan Jaringan Distribusi PLN</small><i></i></div>
+<div id="off" class="scr"><img src="icons/icon-192.png" alt=""><b>Tidak ada koneksi internet</b><small>GRIDPLAN memerlukan internet untuk membuka data di Google Drive.</small><button onclick="buka()">Coba lagi</button></div>
+<div id="izin" class="scr"><img src="icons/icon-192.png" alt=""><b>Perlu login / izin Google</b><small>GRIDPLAN belum bisa tampil di sini. Biasanya karena belum login akun Google di browser ini, atau baru pertama kali memakai GRIDPLAN sehingga perlu memberi izin. Tekan <b>Buka &amp; beri izin</b>, selesaikan login/izin di tab yang terbuka, lalu kembali ke sini dan tekan <b>Coba lagi</b>.</small><div class="row"><button onclick="beriIzin()">Buka &amp; beri izin</button><button class="ln" onclick="buka()">Coba lagi</button></div><small style="font-size:12.5px">Atau <a href="#" onclick="location.href=APP_URL;return false">buka langsung tanpa alamat ini</a>.</small></div>
+<div id="cfg" class="scr"><img src="icons/icon-192.png" alt=""><b>Link aplikasi belum diisi</b><small>Admin: buka index.html di folder ini dan isi APP_URL dengan link aplikasi web (berakhiran /exec). Installer mengisinya otomatis.</small></div>
+<iframe id="app" title="GRIDPLAN" allow="geolocation; camera; clipboard-read; clipboard-write; fullscreen; web-share" allowfullscreen></iframe>
+<script>
+  // Link aplikasi web Apps Script (berakhiran /exec). Diisi otomatis oleh installer.
+  var APP_URL = 'https://script.google.com/macros/s/AKfycbxU9ia_ZFdTfHystxz2Nv3t6Cp5aDywyHGMXKnDE9yTSqjEWgnb4XjkicNXjGRwdAXG/exec';
+
+  var fr = document.getElementById('app'), sp = document.getElementById('splash'), off = document.getElementById('off'), siap = false, t = 0;
+  function tampil(el) { [sp, off, document.getElementById('cfg'), document.getElementById('izin')].forEach(function (x) { x.style.display = x === el ? 'flex' : 'none'; }); }
+  // Bila aplikasi tidak bisa tampil di dalam pembungkus (belum login Google, izin pertama kali,
+  // atau admin belum mengisi SET_IZINKAN_PWA = YA): tampilkan pilihan, JANGAN pindah permanen ke link script.google.com
+  // agar alamat sendiri (mis. gridplan-xxx.netlify.app) tetap dipakai.
+  function langsung() { if (!siap) tampil(document.getElementById('izin')); }
+  function beriIzin() { var w = null; try { w = window.open(APP_URL, '_blank'); } catch (e) {} if (!w) location.href = APP_URL; }
+  // kembali ke tab ini setelah memberi izin → coba lagi otomatis
+  document.addEventListener('visibilitychange', function () { if (!document.hidden && document.getElementById('izin').style.display === 'flex') buka(); });
+  function buka() {
+    if (/GANTI_DENGAN_ID/.test(APP_URL)) { tampil(document.getElementById('cfg')); return; }
+    if (!navigator.onLine) { tampil(off); return; }
+    tampil(sp); siap = false; clearTimeout(t);
+    try { localStorage.removeItem('gp_langsung'); } catch (e) {}  // versi lama: pindah permanen — dihapus
+    fr.classList.remove('on'); fr.src = 'about:blank'; setTimeout(function () { fr.src = APP_URL; }, 30);
+    t = setTimeout(langsung, 15000);
+  }
+  window.addEventListener('message', function (e) {
+    if (e.data && e.data.gridplan === 'siap' && !siap) {
+      siap = true; clearTimeout(t); try { localStorage.removeItem('gp_langsung'); } catch (x) {}
+      fr.classList.add('on'); sp.style.opacity = 0; setTimeout(function () { sp.style.display = 'none'; }, 350);
+    }
+  });
+  window.addEventListener('online', function () { if (off.style.display === 'flex') buka(); });
+  buka();
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
+</script>
+</body>
+</html>
